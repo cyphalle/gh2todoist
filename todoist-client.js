@@ -41,6 +41,27 @@ export class TodoistClient {
     }
   }
 
+  async closeTask(taskId) {
+    try {
+      const response = await fetch(`${this.baseUrl}/tasks/${taskId}/close`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${this.apiToken}`
+        }
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(`Todoist API error: ${response.status} - ${errorText}`);
+      }
+
+      return true;
+    } catch (error) {
+      console.error('Error closing Todoist task:', error);
+      throw error;
+    }
+  }
+
   async getTasks() {
     try {
       // Fetch all tasks, then filter by project (more reliable than query param)

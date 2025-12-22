@@ -81,10 +81,9 @@ async function main() {
 
     if (itemsToCreate.length === 0) {
       console.log('✅ All tasks are already synced! No new tasks to create.');
-      return;
+    } else {
+      console.log(`📝 Creating ${itemsToCreate.length} new tasks in Todoist...\n`);
     }
-
-    console.log(`📝 Creating ${itemsToCreate.length} new tasks in Todoist...\n`);
 
     // Create tasks in Todoist
     let successCount = 0;
@@ -102,10 +101,39 @@ async function main() {
       }
     }
 
+    // Find and close orphaned tasks (in Todoist but no longer in GitHub filters)
+    const githubItemTitles = new Set(githubItems.map(item => item.title));
+    const orphanedTasks = existingTasks.filter(task => !githubItemTitles.has(task.content));
+
+    let closedCount = 0;
+    let closeFailCount = 0;
+
+    if (orphanedTasks.length > 0) {
+      console.log(`\n🗑️  Closing ${orphanedTasks.length} tasks no longer in GitHub filters...\n`);
+
+      for (const task of orphanedTasks) {
+        try {
+          await todoistClient.closeTask(task.id);
+          console.log(`✓ Closed: ${task.content}`);
+          closedCount++;
+        } catch (error) {
+          console.error(`✗ Failed to close: ${task.content}`);
+          console.error(`  Error: ${error.message}`);
+          closeFailCount++;
+        }
+      }
+    }
+
     console.log(`\n✨ Sync complete!`);
     console.log(`   Successfully created: ${successCount} tasks`);
     if (failCount > 0) {
-      console.log(`   Failed: ${failCount} tasks`);
+      console.log(`   Failed to create: ${failCount} tasks`);
+    }
+    if (closedCount > 0) {
+      console.log(`   Successfully closed: ${closedCount} tasks`);
+    }
+    if (closeFailCount > 0) {
+      console.log(`   Failed to close: ${closeFailCount} tasks`);
     }
 
   } catch (error) {
